@@ -1,306 +1,382 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta
-      name="description"
-      content="JEPA-WAM learns vision-language-action policies with joint-embedding world modeling."
-    />
-    <meta property="og:type" content="article" />
-    <meta property="og:title" content="JEPA-WAM" />
-    <meta
-      property="og:description"
-      content="Learning Vision-Language-Action Policies with Joint-Embedding World Modeling"
-    />
-    <meta property="og:image" content="assets/demo-poster.webp?v=20260805" />
-    <meta name="theme-color" content="#ffffff" />
-    <title>JEPA-WAM</title>
-    <link rel="icon" type="image/png" href="favicon.png?v=20260805" />
-    <link rel="stylesheet" href="styles.css?v=20260810-2" />
-  </head>
-  <body>
-    <main>
-      <section class="publication-header">
-        <div class="container header-container">
-          <h1>
-            <span>JEPA-WAM</span>: Learning Vision-Language-Action Policies with
-            Joint-Embedding World Modeling
-          </h1>
-          <p class="paper-summary">
-            Latent transition prediction · Dense spatial supervision · Efficient deployment
-          </p>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Token-Flow JEPA-WAM：技术报告</title>
+<style>
+  :root{
+    --bg:#0f1220; --panel:#171b2e; --panel2:#1e2338; --text:#e8eaf2; --muted:#a7adc4;
+    --line:#2a3050; --accent:#6ea8fe; --accent2:#7ee2b8; --warn:#ffb86b; --pink:#f78fb3;
+    --code-bg:#111527; --maxw:1180px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:radial-gradient(1200px 600px at 15% -10%, #1b2547 0%, var(--bg) 45%) no-repeat, var(--bg);
+    color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    line-height:1.75;font-size:16px;
+  }
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{display:flex;gap:32px;max-width:var(--maxw);margin:0 auto;padding:32px 24px 90px}
+  nav.toc{
+    position:sticky;top:20px;align-self:flex-start;width:230px;flex:0 0 230px;
+    background:rgba(23,27,46,.8);border:1px solid var(--line);border-radius:16px;padding:16px 14px;
+    backdrop-filter:blur(8px);max-height:calc(100vh - 40px);overflow:auto;
+  }
+  nav.toc h4{margin:0 0 8px;font-size:12px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+  nav.toc a{display:block;color:var(--muted);font-size:13.5px;padding:5px 8px;border-radius:8px}
+  nav.toc a:hover{background:var(--panel2);color:var(--text);text-decoration:none}
+  main{flex:1 1 auto;min-width:0}
+  header.hero{
+    background:linear-gradient(135deg, rgba(110,168,254,.16), rgba(126,226,184,.08));
+    border:1px solid var(--line);border-radius:20px;padding:30px 32px;margin-bottom:24px;
+  }
+  header.hero h1{margin:0 0 6px;font-size:30px}
+  header.hero p{margin:6px 0;color:var(--muted)}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .badge{font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--muted)}
+  .badge.b{color:#bcd2ff;border-color:#35507e}
+  .badge.g{color:#b9f2d8;border-color:#2f6b57}
+  .badge.o{color:#ffd9ae;border-color:#7a5a32}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px 26px;margin:20px 0}
+  section h2{margin:0 0 12px;font-size:22px;display:flex;align-items:center;gap:10px}
+  section h2 .num{font-size:12.5px;color:var(--bg);background:var(--accent);border-radius:8px;padding:3px 9px;font-weight:700}
+  section h3{font-size:16.5px;margin:20px 0 8px;color:#cfd6ee}
+  p{margin:9px 0}
+  .muted{color:var(--muted)}
+  .grid{display:grid;gap:14px}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  @media (max-width:1040px){nav.toc{display:none}.g3,.g2{grid-template-columns:1fr}}
+  .card{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:15px 17px}
+  .card h4{margin:0 0 6px;font-size:15px;color:#dfe5f8}
+  .card p{margin:4px 0;font-size:14px;color:var(--muted)}
+  .kpi{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0}
+  .kpi .k{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:150px}
+  .kpi .k b{display:block;font-size:20px;color:var(--accent2)}
+  .kpi .k span{font-size:12.5px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--panel2);color:#cfd6ee;font-weight:600;white-space:nowrap}
+  tr:nth-child(even) td{background:rgba(30,35,56,.45)}
+  td code,p code,li code{background:var(--code-bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px;color:#cfe0ff}
+  pre{background:var(--code-bg);border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow:auto;font-size:13px;line-height:1.65;color:#d7e2ff}
+  .formula{background:linear-gradient(135deg, rgba(110,168,254,.10), rgba(126,226,184,.06));border:1px solid #33405f;border-radius:12px;padding:12px 16px;margin:10px 0;font-family:"Cambria Math",Georgia,serif;font-size:16px}
+  .formula .tag{font-family:inherit;font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:4px}
+  ul,ol{margin:8px 0 8px 22px;padding:0}
+  li{margin:5px 0}
+  .note{border-left:3px solid var(--warn);background:rgba(255,184,107,.08);border-radius:0 10px 10px 0;padding:10px 15px;margin:12px 0;font-size:14px}
+  .note.good{border-left-color:var(--accent2);background:rgba(126,226,184,.07)}
+  .note.bad{border-left-color:var(--pink);background:rgba(247,143,179,.07)}
+  .ascii{white-space:pre;font-family:Consolas,"Cascadia Mono",monospace;font-size:12.5px;line-height:1.6;color:#c6d4f5;background:var(--code-bg);border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow:auto}
+  .pill{font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-left:6px;white-space:nowrap}
+  .pill.frozen{color:#9fc5ff;border-color:#35507e;background:rgba(110,168,254,.08)}
+  .pill.train{color:#b9f2d8;border-color:#2f6b57;background:rgba(126,226,184,.08)}
+  .pill.bad{color:#ffd9ae;border-color:#7a5a32;background:rgba(255,184,107,.08)}
+  .bar{height:8px;border-radius:6px;background:var(--panel2);overflow:hidden;margin-top:4px}
+  .bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  footer{color:var(--muted);font-size:13px;text-align:center;margin-top:28px}
+</style>
+</head>
+<body>
+<div class="wrap">
 
-          <div class="project-links" aria-label="Project links">
-            <a
-              class="project-button"
-              href="https://arxiv.org/abs/2608.09381"
-              target="_blank"
-              rel="noreferrer"
-            >
-              <span>Paper</span>
-              <small>ArXiv · 2608.09381</small>
-            </a>
-            <a
-              class="project-button"
-              href="https://github.com/SpriteWithoutIce/JEPA_WAM"
-              target="_blank"
-              rel="noreferrer"
-            >
-              <span>Code</span>
-              <small>GitHub Repository</small>
-            </a>
-          </div>
-        </div>
-      </section>
+<nav class="toc">
+  <h4>目录</h4>
+  <a href="#summary">1 · 摘要</a>
+  <a href="#motivation">2 · 背景与动机</a>
+  <a href="#method">3 · Token-Flow 方法</a>
+  <a href="#train">4 · 数据与训练</a>
+  <a href="#results">5 · 结果</a>
+  <a href="#analysis">6 · 分析与局限</a>
+  <a href="#debug">7 · 工程问题与修复</a>
+  <a href="#next">8 · 下一步</a>
+  <a href="#artifacts">9 · 产物与运行</a>
+</nav>
 
-      <section class="teaser-section">
-        <div class="container">
-          <video
-            autoplay
-            muted
-            loop
-            controls
-            playsinline
-            preload="metadata"
-            poster="assets/demo-poster.webp?v=20260805"
-            aria-label="JEPA-WAM real-world experiments"
-          >
-            <source src="assets/demo.mp4?v=20260805" type="video/mp4" />
-            Your browser does not support HTML video.
-          </video>
-          <p class="caption center">
-            Real-world manipulation under in-distribution and out-of-distribution settings.
-          </p>
-        </div>
-      </section>
+<main>
 
-      <section class="section teaser-figure-section">
-        <div class="container teaser-figure-container">
-          <figure>
-            <img
-              class="figure teaser-figure"
-              src="assets/teaser.webp?v=20260805"
-              alt="JEPA-WAM architecture and performance overview across simulation and real-world benchmarks"
-              width="3540"
-              height="2360"
-            />
-            <figcaption>
-              JEPA-WAM couples latent transition prediction and action generation through a shared
-              predictor, improving generalization across LIBERO-Plus, RoboTwin 2.0, and real-world
-              manipulation.
-            </figcaption>
-          </figure>
-        </div>
-      </section>
+<header class="hero">
+  <h1>Token-Flow JEPA-WAM</h1>
+  <p>去掉外接 DiT 动作头：让 Qwen2.5 的动作槽位自己完成 flow-matching 去噪，一次前向同时输出未来隐状态对齐与动作。</p>
+  <p class="muted">技术报告 · 基于 LIBERO / LIBERO-Plus 的完整训练、评测与工程实践 · 2026-12</p>
+  <div class="badges">
+    <span class="badge b">4×RTX 4090 · FSDP</span>
+    <span class="badge g">20k steps · 0.64M samples</span>
+    <span class="badge g">标准 LIBERO 36/40 = 90%</span>
+    <span class="badge o">LIBERO-Plus spatial 71.07%</span>
+    <span class="badge b">无外接 action expert</span>
+  </div>
+</header>
 
-      <section class="section">
-        <div class="container prose">
-          <h2>Abstract</h2>
-          <p>
-            Robust robot control benefits from explicitly modeling state transitions, but
-            video-generation world action models introduce substantial deployment cost. We
-            introduce JEPA-WAM, a latent world action model built in a pretrained V-JEPA space,
-            which couples latent transition prediction with continuous action generation through a
-            shared predictor.
-          </p>
-          <p>
-            JEPA-WAM predicts a spatially structured joint current-future target that represents
-            the temporal relation between current and future observations while preserving dense
-            patch-level correspondence. Transition supervision directly shapes the backbone used
-            for action prediction, without requiring explicit future-frame generation at
-            deployment.
-          </p>
-        </div>
-      </section>
+<section id="summary">
+  <h2><span class="num">01</span>摘要</h2>
+  <p>项目探索了一个更扁平化的 VLA 架构：保留 JEPA-WAM 的冻结 V-JEPA、Qwen2.5-0.5B + LoRA、视觉 token 余弦对齐，但<strong>移除 16 层 DiT 动作头</strong>，把动作槽位本身作为 flow-matching 去噪器。每个槽位输入带噪动作、flow 时间与位置编码，Qwen 前向后接一个<strong>动作块双向 self-attention refiner</strong>和轻量速度头，直接回归 20×7 动作；同一次前向仍输出未来 V-JEPA 隐状态余弦对齐。</p>
 
-      <section class="section soft-section">
-        <div class="container method-container">
-          <div class="section-heading">
-            <h2>Method</h2>
-          </div>
-          <figure>
-            <img
-              class="figure"
-              src="assets/method-balanced.webp?v=20260805"
-              alt="JEPA-WAM architecture with a shared predictor for transition prediction and action generation"
-              width="2806"
-              height="1170"
-              loading="lazy"
-            />
-            <figcaption>
-              A frozen V-JEPA 2.1 encoder constructs dense current-future transition targets. The
-              shared predictor learns the transition while producing representations for the flow
-              matching action expert.
-            </figcaption>
-          </figure>
-        </div>
-      </section>
+  <div class="kpi">
+    <div class="k"><b>90.0%</b><span>标准 LIBERO（36/40 原始任务）</span></div>
+    <div class="k"><b>71.07%</b><span>LIBERO-Plus spatial（1707/2402，OL8）</span></div>
+    <div class="k"><b>0.64M</b><span>动作头训练样本（对照方案 10.24M 的 1/16）</span></div>
+    <div class="k"><b>3</b><span>关键工程问题定位并修复</span></div>
+  </div>
 
-      <section class="section experiments-section">
-        <div class="container wide-container">
-          <div class="section-heading">
-            <h2>Experiments</h2>
-            <p class="section-intro">
-              JEPA-WAM is evaluated on in-distribution manipulation, scene-level OOD shifts,
-              randomized bimanual manipulation, and controlled design ablations.
-            </p>
-          </div>
+  <div class="note">
+    <strong>一句话结论：</strong>在全量 4-suite 数据、仅约 1/16 动作头样本、4×4090 的预算下，token-flow 在标准 LIBERO 上达到 90%（同 OL8 对照方案 95%），在 LIBERO-Plus 扰动上 71.07%（同 OL8 对照方案 84.10%）。<strong>测试侧公平、训练侧不等预算</strong>，因此这是一个“预算受限的可行性结果”，不是受控架构对比。
+  </div>
+</section>
 
-          <article class="table-panel panel-libero-plus">
-            <div class="table-title-row">
-              <h3>LIBERO-Plus</h3>
-              <span>Table 2 · OOD success rate (%)</span>
-            </div>
-            <div class="table-scroll">
-              <table class="data-table table-wide">
-                <thead>
-                  <tr>
-                    <th>Method</th>
-                    <th>Params.</th>
-                    <th>PT</th>
-                    <th>Camera</th>
-                    <th>Robot</th>
-                    <th>Language</th>
-                    <th>Light</th>
-                    <th>Background</th>
-                    <th>Noise</th>
-                    <th>Layout</th>
-                    <th>Avg.</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr class="group-row"><th colspan="11">Without robot-policy pretraining</th></tr>
-                  <tr><td>VLA-Adapter</td><td>0.5</td><td>✗</td><td>36.2</td><td>37.9</td><td>74.6</td><td>70.6</td><td>76.1</td><td>58.0</td><td>69.7</td><td>60.4</td></tr>
-                  <tr><td>RoVLA</td><td>2</td><td>✗</td><td>58.4</td><td>36.3</td><td>92.9</td><td>95.6</td><td>95.0</td><td>80.9</td><td>73.0</td><td>76.0</td></tr>
-                  <tr><td>ResVLA</td><td>2</td><td>✗</td><td>49.8</td><td>59.9</td><td>88.5</td><td>90.5</td><td>94.9</td><td>76.8</td><td>79.0</td><td>77.1</td></tr>
-                  <tr class="ours"><td>JEPA-WAM (Ours)</td><td>0.5</td><td>✗</td><td>79.2</td><td>59.2</td><td>68.2</td><td>93.3</td><td>94.6</td><td>83.6</td><td>76.1</td><td><strong>79.2</strong></td></tr>
-                  <tr class="group-row"><th colspan="11">With robot-policy pretraining</th></tr>
-                  <tr><td>VLA-JEPA</td><td>2</td><td>✓</td><td>63.3</td><td>67.1</td><td>85.4</td><td>95.6</td><td>93.6</td><td>66.3</td><td>85.1</td><td>79.5</td></tr>
-                  <tr><td>PokeVLA</td><td>0.5</td><td>✓</td><td>84.7</td><td>46.1</td><td>84.8</td><td>94.6</td><td>82.6</td><td>89.8</td><td>77.2</td><td>80.0</td></tr>
-                  <tr><td>ABot-M0</td><td>4</td><td>✓</td><td>60.4</td><td>67.9</td><td>86.4</td><td>96.2</td><td>91.6</td><td>86.4</td><td>82.6</td><td>81.6</td></tr>
-                  <tr><td>Cosmos-Policy</td><td>2</td><td>✓</td><td>75.8</td><td>63.3</td><td>81.7</td><td>96.5</td><td>88.9</td><td>92.7</td><td>82.2</td><td>83.0</td></tr>
-                  <tr><td>π0.5</td><td>3</td><td>✓</td><td>69.4</td><td>75.3</td><td>82.6</td><td>96.7</td><td>96.8</td><td>84.3</td><td>86.2</td><td>84.5</td></tr>
-                  <tr><td>Being-H0.7</td><td>3</td><td>✓</td><td>82.0</td><td>59.0</td><td>82.8</td><td>97.8</td><td>90.0</td><td>93.5</td><td>88.5</td><td>84.8</td></tr>
-                  <tr class="ours"><td>π0.5 + JEPA Obj. (Ours)</td><td>3</td><td>✓</td><td>66.0</td><td>82.0</td><td>86.5</td><td>96.8</td><td>96.0</td><td>88.3</td><td>88.3</td><td><strong>86.3</strong></td></tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="table-caption">
-              Success rates after training on LIBERO demonstrations, evaluated on seven
-              out-of-distribution shift categories without OOD fine-tuning.
-            </p>
-          </article>
+<section id="motivation">
+  <h2><span class="num">02</span>背景与动机</h2>
+  <p>JEPA-WAM 原架构中：</p>
+  <ul>
+    <li>冻结的 V-JEPA 2.1 ViT-L 编码主/腕双视角，每视角 576 token，共 1152 token；</li>
+    <li>Qwen2.5-0.5B（LoRA）处理 <code>[BOS][visual][text][64 action placeholders]</code>；</li>
+    <li>动作由外接的 16 层 Flow-GR00T DiT 头基于 64 个动作槽位隐状态生成；</li>
+    <li>视觉 token 通过余弦头对齐到未来 V-JEPA 隐状态（offset=31）。</li>
+  </ul>
+  <h3>核心问题</h3>
+  <p>如果动作槽位本身就能看 prefix、能进行 self-attention，为什么还要外接一个 16 层 DiT？能否让 <strong>LLM 自己成为 flow-matching 去噪器</strong>，从而去掉外接动作头，并让同一次前向同时输出“未来隐状态”和“动作”？</p>
+  <div class="grid g3">
+    <div class="card"><h4>动机 1 · 架构更扁平</h4><p>去掉独立 DiT，减少一个模块和跨模块接口；动作读写都在 LLM 序列里完成。</p></div>
+    <div class="card"><h4>动机 2 · 表征复用</h4><p>动作槽位与视觉/语言共享同一套因果注意力与前向，未来隐状态对齐与动作生成共享表征。</p></div>
+    <div class="card"><h4>动机 3 · 可解释实验</h4><p>在相同 VLM 预训练权重下，直接比较“LLM 槽位去噪”与“外接 DiT”的学习行为。</p></div>
+  </div>
+</section>
 
-          <article class="table-panel panel-robotwin">
-            <div class="table-title-row">
-              <h3>RoboTwin 2.0</h3>
-              <span>Table 3 · Clean / Random success rate (%)</span>
-            </div>
-            <div class="table-scroll">
-              <table class="data-table table-robotwin">
-                <thead>
-                  <tr>
-                    <th rowspan="2">Method</th>
-                    <th colspan="2">Adjust Bottle</th>
-                    <th colspan="2">Dump Bin Bigbin</th>
-                    <th colspan="2">Shake Bottle</th>
-                    <th colspan="2">Press Stapler</th>
-                    <th colspan="2">Stack Bowls Two</th>
-                    <th colspan="2">Avg.</th>
-                  </tr>
-                  <tr>
-                    <th>Cle.</th><th>Ran.</th><th>Cle.</th><th>Ran.</th><th>Cle.</th><th>Ran.</th>
-                    <th>Cle.</th><th>Ran.</th><th>Cle.</th><th>Ran.</th><th>Cle.</th><th>Ran.</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr class="group-row"><th colspan="13">Without robot-policy pretraining</th></tr>
-                  <tr><td>ACT</td><td>97</td><td>23</td><td>68</td><td>1</td><td>74</td><td>10</td><td>31</td><td>6</td><td>82</td><td>0</td><td>51.2</td><td>4.0</td></tr>
-                  <tr><td>DP</td><td>97</td><td>0</td><td>49</td><td>0</td><td>65</td><td>8</td><td>6</td><td>0</td><td>61</td><td>0</td><td>48.0</td><td>1.6</td></tr>
-                  <tr><td>DP3</td><td>99</td><td>3</td><td>85</td><td>53</td><td>98</td><td>19</td><td>69</td><td>3</td><td>83</td><td>6</td><td>73.9</td><td>8.3</td></tr>
-                  <tr class="ours"><td>JEPA-WAM</td><td>99</td><td>87</td><td>94</td><td>63</td><td>94</td><td>55</td><td>88</td><td>70</td><td>94</td><td>76</td><td><strong>79.9</strong></td><td><strong>36.9</strong></td></tr>
-                  <tr class="group-row"><th colspan="13">With robot-policy pretraining</th></tr>
-                  <tr><td>RDT-1B†</td><td>81</td><td>75</td><td>64</td><td>32</td><td>74</td><td>45</td><td>41</td><td>24</td><td>76</td><td>30</td><td>56.0</td><td>24.1</td></tr>
-                  <tr><td>π0†</td><td>90</td><td>56</td><td>83</td><td>24</td><td>97</td><td>60</td><td>62</td><td>29</td><td>91</td><td>41</td><td>62.6</td><td>24.0</td></tr>
-                  <tr><td>π0.5†</td><td>98</td><td>26</td><td>95</td><td>41</td><td>99</td><td>82</td><td>66</td><td>22</td><td>87</td><td>40</td><td>75.4</td><td>37.3</td></tr>
-                  <tr class="ours"><td>π0.5 + JEPA Obj.†</td><td>100</td><td>30</td><td>90</td><td>58</td><td>100</td><td>84</td><td>86</td><td>22</td><td>93</td><td>45</td><td><strong>84.6</strong></td><td><strong>37.5</strong></td></tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="table-caption">
-              Selected tasks are shown; averages are computed over all 20 tasks. † denotes
-              large-scale robot-policy pretraining.
-            </p>
-          </article>
+<section id="method">
+  <h2><span class="num">03</span>Token-Flow 方法</h2>
 
-          <article class="table-panel panel-ablation">
-            <div class="table-title-row">
-              <h3>Design Ablations</h3>
-              <span>Table 4 · LIBERO-Plus success rate (%)</span>
-            </div>
-            <div class="table-scroll">
-              <table class="data-table table-ablation">
-                <thead>
-                  <tr>
-                    <th>Method</th>
-                    <th>Camera</th>
-                    <th>Robot</th>
-                    <th>Language</th>
-                    <th>Light</th>
-                    <th>Background</th>
-                    <th>Noise</th>
-                    <th>Layout</th>
-                    <th>Avg.</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr><td>a. DINO+SigLIP</td><td>60.0</td><td>61.9</td><td>74.1</td><td>88.7</td><td>88.0</td><td>64.2</td><td>75.7</td><td>73.2</td></tr>
-                  <tr><td>b. V-JEPA only</td><td>78.7</td><td>40.9</td><td>70.9</td><td>96.7</td><td>84.1</td><td>88.3</td><td>79.3</td><td>77.0</td></tr>
-                  <tr><td>c. Future only</td><td>75.1</td><td>47.1</td><td>69.6</td><td>96.0</td><td>93.4</td><td>81.5</td><td>78.4</td><td>77.3</td></tr>
-                  <tr><td>d. iREPA align.</td><td>68.9</td><td>45.5</td><td>69.2</td><td>90.9</td><td>89.1</td><td>81.5</td><td>77.7</td><td>74.7</td></tr>
-                  <tr><td>e. Lower-16 align.</td><td>77.5</td><td>41.6</td><td>75.0</td><td>95.5</td><td>86.3</td><td>82.2</td><td>77.2</td><td>76.5</td></tr>
-                  <tr><td>f. Full hidden</td><td>62.5</td><td>49.9</td><td>70.1</td><td>89.3</td><td>88.6</td><td>75.6</td><td>76.0</td><td>73.1</td></tr>
-                  <tr class="ours"><td>JEPA-WAM</td><td>79.2</td><td>59.2</td><td>68.2</td><td>93.3</td><td>94.6</td><td>83.6</td><td>76.1</td><td><strong>79.2</strong></td></tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="table-caption">
-              Category-wise analysis of the visual representation, transition target, spatial
-              alignment, and action-conditioning design.
-            </p>
-          </article>
-        </div>
-      </section>
+  <h3>3.1 总体结构</h3>
+  <div class="ascii">
+V-JEPA 2.1 ViT-L (frozen, 384px)  ──► projector (frozen) ──► 1152 visual tokens
+                                                              │
+文本指令 ──► tokenizer ──► text tokens ────────────────────────┤
+                                                              ▼
+序列: [首token][visual 1152][text] [proprio 槽] [20 个带噪动作槽]
+                                                              │
+                                        Qwen2.5-0.5B + LoRA（因果注意力）
+                                                              │
+                    ┌─────────────────────────────────────────┴─────────────────────────────┐
+                    ▼                                                                       ▼
+ visual tokens → 视觉余弦头 → 未来 V-JEPA 隐状态                    动作槽 ← 双向 self-attention refiner
+ （同一次前向）                                                      → MLP 速度头 → [20,7] 动作
+  </div>
 
-      <section class="section real-world-section">
-        <div class="container full-figure-container">
-          <div class="section-heading">
-            <h2>Real-World Results</h2>
-          </div>
-          <figure>
-            <img
-              class="figure real-world-figure"
-              src="assets/real-world-results.webp?v=20260805"
-              alt="Real-world tasks and success rates under in-domain and out-of-domain settings"
-              width="3540"
-              height="1640"
-              loading="lazy"
-            />
-            <figcaption>
-              JEPA-WAM achieves 59.8% under in-domain conditions and 54.2% under OOD shifts.
-              Applying the same transition objective to a pretrained π0.5 policy reaches 90.3% ID
-              and 84.7% OOD.
-            </figcaption>
-          </figure>
-        </div>
-      </section>
-    </main>
+  <h3>3.2 动作槽位如何构造</h3>
+  <p>与原来的 64 个常量占位符不同，token-flow 使用 <strong>1 个 proprio/state 槽 + H=20 个动作槽</strong>：</p>
+  <div class="formula">
+    <span class="tag">slot embedding</span>
+    e<sub>i</sub> = W<sub>a</sub>·a<sub>t,i</sub> + MLP<sub>time</sub>(sinusoidal(t)) + p<sub>i</sub> + s<br>
+    e<sub>state</sub> = MLP<sub>proprio</sub>(proprio)
+  </div>
+  <ul>
+    <li><code>a_t = (1-t)·ε + t·a</code> 是带噪动作；<code>ε ~ N(0,I)</code>，<code>t ~ Beta(1.5,1.0)</code> 再缩放；</li>
+    <li><code>W_a: 7→896</code>，时间 MLP <code>64→896</code>，<code>p_i</code> 是 20 个槽位位置嵌入，<code>s</code> 是可学习 slot token；</li>
+    <li>proprio 通过 <code>8→896</code> 的 MLP 形成 state token，放在动作槽之前；</li>
+    <li>输入序列中，动作槽位于文本之后，Qwen 的因果注意力让它们看到完整 prefix。</li>
+  </ul>
 
-    <footer>
-      <div class="container footer-content">
-        <p>JEPA-WAM · 2026</p>
-      </div>
-    </footer>
-  </body>
+  <h3>3.3 Qwen 之后：双向 self-attention 与速度头</h3>
+  <p>Qwen 的因果 mask 让动作槽之间只能看到更早的槽。为了恢复“动作块内部整体推理”的能力，在 Qwen 之后对 <code>[state, 20 actions]</code> 槽块加一个<strong>双向 self-attention refiner</strong>：</p>
+  <ul>
+    <li>1 层 TransformerEncoderLayer，8 heads，dim 896，norm-first，无 dropout；</li>
+    <li>refiner 后接 LayerNorm，再经 <code>Linear(896→896)→GELU→Linear(896→7)</code> 得到速度场；</li>
+    <li>token-flow 头可训练参数约 <strong>12.16M</strong>，LoRA 约 <strong>17.6M</strong>，总计 33.7M 可训练；V-JEPA/Qwen 主体冻结。</li>
+  </ul>
+
+  <h3>3.4 一次前向输出两件事</h3>
+  <ul>
+    <li><strong>动作</strong>：20 个动作槽 → refiner → 速度头 → <code>[B,20,7]</code>；</li>
+    <li><strong>未来隐状态</strong>：视觉 token 经视觉余弦头投影到 V-JEPA 空间，与 <code>[t, t+31]</code> 配对帧的冻结 V-JEPA 特征做 dense cosine 对齐；</li>
+    <li>总损失：<code>L = L_action + 0.5 · L_visual</code>；推理时只保留当前帧编码，不需要未来帧/余弦头。</li>
+  </ul>
+  <div class="formula">
+    <span class="tag">flow matching</span>
+    x<sub>t</sub> = (1−t)·ε + t·a &nbsp;&nbsp; v = a − ε &nbsp;&nbsp; L<sub>action</sub> = mean((v̂ − v)²)<br>
+    <span class="tag" style="margin-top:8px">visual alignment</span>
+    L<sub>visual</sub> = mean(1 − cos(pred<sub>i</sub>, target<sub>i</sub>))
+  </div>
+
+  <h3>3.5 推理：KV cache + 4 步 Euler</h3>
+  <p>prefix（视觉+文本）只 prefill 一次；每个 flow step 只把 <code>[state, 20 actions]</code> 的 21 个 slot token 送进 Qwen，使用 prefix KV cache：</p>
+  <pre>a ~ N(0, I)
+for step in 0..3:
+    t = step / 4
+    slots = embed(a, t, proprio)          # [1, 21, 896]
+    out = Qwen(slots, past=prefix_cache)  # 只算 21 个 token
+    v = velocity_head(refiner(out.slots))
+    a = a + v / 4
+return unnormalize(a)                     # [20, 7]</pre>
+  <div class="note bad">
+    <strong>关键坑：</strong>HF <code>DynamicCache</code> 在 <code>use_cache=True</code> 时会原地增长。4 个 Euler step 如果复用同一个 cache，第 2–4 步会看到上一步的旧动作槽位。修复：每个 step 使用 <code>copy.deepcopy(prefix_cache)</code>。全量 vs 缓存的最大差从 <strong>0.46 → 0.0078</strong>（bf16 噪声级）。
+  </div>
+  <p class="muted">探针测量（1×4090、batch=1、synthetic）：4 步完整前向约 184.5ms，KV-cache 约 182.5ms/chunk；实际评测主要耗时在 MuJoCo。</p>
+</section>
+
+<section id="train">
+  <h2><span class="num">04</span>数据与训练</h2>
+  <h3>4.1 数据</h3>
+  <table>
+    <tr><th>项</th><th>配置</th></tr>
+    <tr><td>训练数据</td><td>modified_libero_rlds 的 4 个 suite：spatial（16 shard）、object（32）、goal（16）、libero_10（32）</td></tr>
+    <tr><td>动作 chunk</td><td>20 × 7 维（轴角旋转），proprio 8 维</td></tr>
+    <tr><td>配对帧偏移</td><td>31</td></tr>
+    <tr><td>评测</td><td>标准 LIBERO 原始 10-task suites；LIBERO-Plus spatial 全量 2402 扰动任务；标准 LIBERO-90</td></tr>
+  </table>
+  <h3>4.2 训练配置</h3>
+  <table>
+    <tr><th>项</th><th>token-flow（本次）</th><th>对照方案（参考）</th></tr>
+    <tr><td>GPU</td><td>4×RTX 4090，FSDP</td><td>8×H100</td></tr>
+    <tr><td>per-device batch / global batch</td><td>8 / 32</td><td>32 / 256</td></tr>
+    <tr><td>步数 / 样本量</td><td>20,000 / <strong>0.64M</strong></td><td>40,000 / <strong>10.24M</strong></td></tr>
+    <tr><td>初始化</td><td>预训练 VLM/LoRA/projector/V-JEPA/余弦头热启动；token-flow 头新初始化</td><td>从 base VLM 训练</td></tr>
+    <tr><td>优化</td><td>AdamW，LR 1e-4，cosine，grad clip 1.0，SDPA（无 flash-attn）</td><td>2e-4 → 1e-5</td></tr>
+    <tr><td>耗时</td><td>约 5 小时 50 分（1.02 s/step）</td><td>—</td></tr>
+    <tr><td>最终损失</td><td>0.0849（action ≈0.07，visual cosine ≈0.024）</td><td>—</td></tr>
+  </table>
+  <div class="note">
+    训练时 token-flow 头的辅助方法在 Qwen 前后被调用，无法触发子模块 FSDP 的 pre-forward 解分片；将 token-flow 头从 FSDP 子模块 wrapping 中移出，由 root FSDP 在整个前向期间统一解分片，4 卡 batch 8/卡验证通过。
+  </div>
+</section>
+
+<section id="results">
+  <h2><span class="num">05</span>结果</h2>
+
+  <h3>5.1 标准 LIBERO（原始 10-task suites，OL8）</h3>
+  <table>
+    <tr><th>Suite（10 任务）</th><th>token-flow full4 (20k)</th><th>对照方案</th></tr>
+    <tr><td>libero_spatial</td><td>10/10 = 100%</td><td>10/10 = 100%</td></tr>
+    <tr><td>libero_object</td><td>9/10 = 90%</td><td>9/10 = 90%</td></tr>
+    <tr><td>libero_goal</td><td>9/10 = 90%</td><td>9/10 = 90%</td></tr>
+    <tr><td>libero_10</td><td>8/10 = 80%</td><td>10/10 = 100%</td></tr>
+    <tr><td><strong>合计</strong></td><td><strong>36/40 = 90.0%</strong></td><td><strong>38/40 = 95.0%</strong></td></tr>
+  </table>
+  <p class="muted">标准 LIBERO 是训练 4-suite 覆盖的 in-distribution 任务；两边使用完全相同的 40 个任务、1 trial、seed/初始状态和 OL8。</p>
+
+  <h3>5.2 LIBERO-Plus spatial（2402 扰动任务，OL8）</h3>
+  <table>
+    <tr><th>类别</th><th>token-flow</th><th>对照方案 OL8</th><th>差值</th></tr>
+    <tr><td>Camera Viewpoints</td><td>272/376 = 72.34%</td><td>341/376 = 90.69%</td><td>−18.35</td></tr>
+    <tr><td>Robot Initial States</td><td>169/350 = 48.29%</td><td>226/350 = 64.57%</td><td>−16.28</td></tr>
+    <tr><td>Language Instructions</td><td>186/390 = 47.69%</td><td>231/390 = 59.23%</td><td>−11.54</td></tr>
+    <tr><td>Light Conditions</td><td>252/292 = 86.30%</td><td>282/292 = 96.58%</td><td>−10.28</td></tr>
+    <tr><td>Background Textures</td><td>242/258 = 93.80%</td><td>253/258 = 98.06%</td><td>−4.26</td></tr>
+    <tr><td>Sensor Noise</td><td>281/351 = 80.06%</td><td>336/351 = 95.73%</td><td>−15.67</td></tr>
+    <tr><td>Objects Layout</td><td>305/385 = 79.22%</td><td>351/385 = 91.17%</td><td>−11.95</td></tr>
+    <tr><td><strong>Overall</strong></td><td><strong>1707/2402 = 71.07%</strong></td><td><strong>2020/2402 = 84.10%</strong></td><td><strong>−13.03</strong></td></tr>
+  </table>
+  <p class="muted">参考：对照方案在 OL20 时为 75.73%；OL8 对对照方案本身提升约 +8.4pp。因此之前“71.07 vs 75.73”并不是同 open-loop 对比，正确的 OL8 对比是 71.07 vs 84.10。</p>
+
+  <h3>5.3 标准 LIBERO-90（90 任务，OL8）</h3>
+  <table>
+    <tr><th>模型</th><th>结果</th></tr>
+    <tr><td>token-flow full4</td><td>5/90 = 5.56%</td></tr>
+    <tr><td>对照方案</td><td>9/90 = 10.00%</td></tr>
+  </table>
+  <p class="muted">libero_90 不在训练 mixture（libero_4_task_suites）内；checkpoint 没有 libero_90 norm stats，使用 libero_10 统计作为代理。两边都是 out-of-distribution，绝对水平低，不是方法主结论。</p>
+
+  <h3>5.4 三类测试汇总</h3>
+  <table>
+    <tr><th>测试</th><th>token-flow</th><th>对照方案</th><th>差</th></tr>
+    <tr><td>标准 LIBERO（40 原始任务）</td><td>90.0%</td><td>95.0%</td><td>−5.0pp</td></tr>
+    <tr><td>LIBERO-Plus spatial（2402 扰动）</td><td>71.07%</td><td>84.10%</td><td>−13.03pp</td></tr>
+    <tr><td>标准 LIBERO-90（OOD）</td><td>5.56%</td><td>10.00%</td><td>−4.44pp</td></tr>
+  </table>
+  <div class="kpi">
+    <div class="k"><b>−5.0pp</b><span>in-distribution 标准 LIBERO 差距</span></div>
+    <div class="k"><b>−13.0pp</b><span>LIBERO-Plus 扰动差距</span></div>
+    <div class="k"><b>1/16</b><span>动作头训练样本相对对照方案</span></div>
+    <div class="k"><b>OL8</b><span>所有对比统一 open-loop</span></div>
+  </div>
+</section>
+
+<section id="analysis">
+  <h2><span class="num">06</span>分析与局限</h2>
+  <h3>6.1 为什么标准 LIBERO 差距小，Plus 差距大？</h3>
+  <ul>
+    <li>标准 LIBERO 的 40 个原始任务是训练 4-suite 的 in-distribution 任务，视觉/语言/布局变化小；token-flow 的 slot 去噪能利用 VLM 的 in-distribution 表征，36/40 与对照方案只差 2 个任务。</li>
+    <li>LIBERO-Plus 引入 camera / robot / language / light / background / noise / layout 七类扰动，尤其 Camera（−18.35）、Robot（−16.28）、Sensor（−15.67）差距大。这说明 token-flow 对视觉/状态分布偏移更敏感。</li>
+    <li>一个合理解释：外接 16 层 DiT 有专门的 cross-attention + 动作块自注意力容量；token-flow 只有 1 层 refiner，且动作头训练样本仅 0.64M（对照方案的 1/16）。容量和训练量都可能是瓶颈。</li>
+  </ul>
+
+  <h3>6.2 对比可信度：测试侧公平，训练侧不等预算</h3>
+  <table>
+    <tr><th>维度</th><th>是否一致</th><th>说明</th></tr>
+    <tr><td>测试任务/数据量</td><td><strong>一致</strong></td><td>标准 LIBERO 40×1、Plus spatial 2402×1、libero_90 90×1；同 seed/初始状态/OL8</td></tr>
+    <tr><td>训练数据源</td><td>一致</td><td>同一 modified_libero_rlds 4 suites</td></tr>
+    <tr><td>训练样本量</td><td><strong>不一致</strong></td><td>0.64M vs 10.24M（约 1/16）</td></tr>
+    <tr><td>初始化/动作头</td><td>不一致</td><td>VLM 热启动 + 新 token-flow 头 vs 从 base VLM 训练 + 10.24M DiT</td></tr>
+    <tr><td>硬件</td><td>不一致</td><td>4×4090 vs 8×H100</td></tr>
+  </table>
+  <div class="note bad">
+    因此，当前 13pp 的 Plus 差距<strong>不能直接归因于架构优劣</strong>；它很可能主要来自训练量和动作头容量。标准 LIBERO 在 1/16 样本下达到 90%，是更有说服力的可行性信号；但要做受控架构对比，必须做等预算训练。
+  </div>
+
+  <h3>6.3 其他局限</h3>
+  <ul>
+    <li>单 seed、单次训练；标准 LIBERO 只有 40 个任务，方差较大；</li>
+    <li>libero_90 使用 libero_10 的 norm stats 代理，结果只能作参考；</li>
+    <li>推理每个 flow step 需要一次 21-token 的 Qwen 前向；KV cache 已缓解，但仍比单次 DiT 头多几次 LLM decode；</li>
+    <li>open-loop 8 是测试时选择；对照方案在 OL8 下从 75.73% 提升到 84.10%，说明 open-loop 对两种架构都有显著影响，必须固定 OL 才能比较。</li>
+  </ul>
+</section>
+
+<section id="debug">
+  <h2><span class="num">07</span>工程问题与修复</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h4>① Flow-matching KV cache 原地增长</h4>
+      <p>4 个 Euler step 复用同一个 HF <code>DynamicCache</code>，后几步会 attend 到上一步的动作槽位。修复为每步 deepcopy prefix-only cache；全量 vs 缓存最大差 0.46 → 0.0078。</p>
+    </div>
+    <div class="card">
+      <h4>② 4 卡 FSDP 子模块解分片</h4>
+      <p>token-flow 头的辅助方法在 Qwen 前后调用，不会触发 FSDP 子模块 pre-forward；参数仍为 1-D 分片，报 <code>mat2 must be a matrix</code>。将头从子模块 wrapping 移出，由 root FSDP 统一解分片，4 卡 batch 8 通过。</p>
+    </div>
+    <div class="card">
+      <h4>③ 并行评测基础设施</h4>
+      <p>任务分片（task_id % num_shards）、每 shard summary JSON、合并脚本、视频 <code>--shardXofY</code> 标签、HTML 画廊；4 卡 × 4 worker 完成 2402 任务的视频评测。</p>
+    </div>
+    <div class="card">
+      <h4>④ 标准 LIBERO 任务重建</h4>
+      <p>LIBERO-Plus 的 benchmark map 只包含扰动任务；从 base BDDL/init 文件重建原始 10-task suites；修复 init 路径分支；修正 <code>from_table_center</code> 被 <code>_table_</code> 误过滤的问题。</p>
+    </div>
+  </div>
+</section>
+
+<section id="next">
+  <h2><span class="num">08</span>下一步</h2>
+  <ol>
+    <li><strong>等预算训练</strong>：把 token-flow 动作头训练到与对照方案相同的 10.24M 样本（4×4090 上约 320k steps / 3–4 天，或增大 global batch/梯度累积），再评估 Plus。</li>
+    <li><strong>等预算对照方案</strong>：用相同的 0.64M 预算从 base VLM 训练一个 DiT 对照方案，做预算对齐；或从同一 VLM 热启动训练 DiT，控制初始化差异。</li>
+    <li><strong>容量消融</strong>：refiner 1→2/4 层、是否 causal、slot 数 20 vs 64、是否保留 state token。</li>
+    <li><strong>鲁棒性</strong>：camera/light/language 扰动增强、LoRA 冻结策略、视觉特征对齐权重、测试时 OL 选择。</li>
+    <li><strong>多 seed / 多任务</strong>：标准 LIBERO 40 任务扩到每 suite 多次 trial；Plus 全类别多 seed。</li>
+  </ol>
+</section>
+
+<section id="artifacts">
+  <h2><span class="num">09</span>产物与运行</h2>
+  <table>
+    <tr><th>产物</th><th>路径（服务器 JEPA_WAM）</th></tr>
+    <tr><td>全量 checkpoint</td><td><code>runs_token_flow/...--token-flow-full4--20261207_061747/checkpoints/step-020000-epoch-02-loss=0.0849.pt</code></td></tr>
+    <tr><td>标准 LIBERO 汇总</td><td><code>eval_parallel/tokenflow_full4_std_&lt;suite&gt;_ol8/merged_summary.json</code>；对照方案 <code>eval_parallel/baseline_std_&lt;suite&gt;_ol8/</code></td></tr>
+    <tr><td>PLUS spatial 汇总</td><td><code>eval_parallel/tokenflow_full4_spatial_ol8_20261207/merged_summary.json</code>；对照方案 <code>eval_parallel/baseline_spatial_ol8/</code></td></tr>
+    <tr><td>视频/画廊</td><td><code>rollout/libero_spatial/2026_12_07_tokenflow_full4/index.html</code>、<code>rollout/libero_spatial/baseline_released_ol8/index.html</code>；标准 LIBERO 在各 suite 的 <code>2026_12_08_tokenflow</code> / <code>_baseline</code></td></tr>
+    <tr><td>结果文档</td><td><code>docs/token_flow_results.md</code></td></tr>
+    <tr><td>训练入口</td><td><code>vla-scripts/token_flow_train.sh</code>（4 卡、DATA_MIX、INIT_CKPT）</td></tr>
+    <tr><td>并行评测</td><td><code>vla-scripts/libero_plus_parallel.sh</code>、<code>merge_eval_summaries.py</code>、<code>make_rollout_gallery.py</code></td></tr>
+    <tr><td>标准 LIBERO</td><td><code>vla-scripts/std_libero_eval.sh</code>；评测侧 <code>JEPA_STANDARD_LIBERO=1</code></td></tr>
+  </table>
+  <div class="note good">
+    <strong>可重复性：</strong>训练、评测、汇总、视频画廊均为脚本化；checkpoint、summary、MP4 与 HTML 画廊都保留在服务器。评测统一使用 open-loop 8、相同任务集/seed，测试侧可直接实现。
+  </div>
+</section>
+
+<footer>Token-Flow JEPA-WAM 技术报告 · 本地离线 HTML · 结果截至 2026-12-08</footer>
+
+</main>
+</div>
+</body>
 </html>
